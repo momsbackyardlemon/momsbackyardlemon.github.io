@@ -314,7 +314,7 @@ function newLife(by){
  const fam=wpick(families),d=pick(districts);
  by=by||R(2500,NOW);
  const sx=pick(['ชาย','หญิง']);
- S={by,y:by,name:'',sex:sx,look:mkLook(),d,fam,age:0,money:0,h:R(60,75),he:R(70,90),k:R(5,15),c:fam.c,edu:-1,sch:0,end:0,job:null,sal:0,biz:null,bizy:0,pension:0,partner:null,kids:0,parents:[],children:[],kin:[],friends:[],rent:null,withPar:0,grand:[],great:[],exes:[],mark:0,home:null,nearRail:false,married:false,id:null,idAge:R(13,17),out:false,later:[],ins:{health:false},car:null,off:0,seen:{},jail:0,gold:0,ap:0,lastF:-9,lk:R(30,70),fin:null,lucky:Math.random()<.42,alive:true,hs:0,ys:0,log:[],news:[]};
+ S={by,y:by,name:'',sex:sx,look:mkLook(),d,fam,age:0,money:0,h:R(60,75),he:R(70,90),k:R(5,15),c:fam.c,edu:-1,sch:0,end:0,job:null,sal:0,biz:null,bizy:0,pension:0,partner:null,kids:0,parents:[],children:[],kin:[],friends:[],rent:null,withPar:0,grand:[],great:[],exes:[],mark:0,home:null,nearRail:false,married:false,id:null,idAge:R(13,17),out:false,later:[],ins:{health:false},car:null,off:0,seen:{},jail:0,gold:0,ap:0,lastF:-9,pets:[],lk:R(30,70),fin:null,lucky:Math.random()<.42,alive:true,hs:0,ys:0,log:[],news:[]};
  if(Math.random()<.1){S.id=pick(IDS.filter(x=>S.sex==='ชาย'?x!=='เลสเบี้ยน'&&x!=='ผู้ชายข้ามเพศ':x!=='เกย์'&&x!=='ผู้หญิงข้ามเพศ'))}
  S.name=pick(NAMES[sx][by<2525?'old':'new']);
  const fi=families.indexOf(fam),fj=PJ[fi];
@@ -366,6 +366,7 @@ function nextYear(){
   if(a>=50)S.children.concat(S.grand).forEach(c=>{const ca=y-c.by;if(!c.alive||!c.filial||ca<23||!c.job||/เกษียณ/.test(c.job))return;if(!c.allow){c.allow=Math.round(V(R(2,8)*1000)*(c.close>=70?1.3:1));log(`${c.rel}${c.name}เริ่มส่งเงินให้ใช้ทุกเดือน เดือนละ ${fmt(c.allow)} โดยไม่ต้องขอ`,'good');fx({h:5})}c.allow=Math.round(c.allow*1.03);inc+=c.allow*12;gross+=c.allow*12;c.money-=c.allow*12;c.close=cl(c.close+1)});
   const c=base+life+kidsC;inc-=c;cost+=c}
  if(S.edu===2&&a<S.end&&S.fee){const t=V(S.fee);inc-=t;cost+=t}
+ const petC=S.age>=8?petYear():0;if(petC){inc-=petC;cost+=petC}
  S.fin={gross,cost};
  // หนี้ท่วม: ขายทรัพย์สินใช้หนี้
  if(S.money+inc<-V(300000)&&S.car){S.money+=Math.round(S.car.v*.7);S.car=null;fx({h:-5});log('หนี้ท่วมหัว ต้องขายรถใช้หนี้','bad')}
@@ -830,6 +831,8 @@ function ACTS(){const a=S.age,y=S.y,g=goldP(y);return[
  ...(y>=2562&&a>=13?[{t:'ทำคลิปลง TikTok',d:'อาจไวรัล หรือโดนทัวร์ลง',f:()=>{const r=Math.random();if(r<.15){fx({c:10,h:6,m:20000});log('คลิปไวรัลหลักล้านวิว มีแบรนด์ทักมาจ้างรีวิว','good')}else if(r<.3){fx({h:-7,c:-4});log('คลิปโดนทัวร์ลง คอมเมนต์ด่าเป็นพัน','bad')}else{fx({h:1});log('ทำคลิปลง TikTok ได้ยอดวิวนิดหน่อย','')}}}]:[]),
  ...(a>=20?[{t:S.home||S.rent?'ย้ายบ้าน ซื้อหรือเช่า':'หาที่อยู่ของตัวเอง',d:'บ้านเดี่ยว ทาวน์เฮาส์ คอนโด บ้านเช่า',f:()=>homeChoice()}]:[]),
  ...(a>=18&&S.y>=2505?[{t:S.car?'เปลี่ยนรถ หรือขายรถ':'ดูรถที่โชว์รูม',d:'รุ่นฮิตของปีนี้',f:()=>carChoice()}]:[]),
+ ...(a>=8?[{t:'รับเลี้ยงสัตว์',d:'สุนัขหรือแมว ตั้งชื่อเองได้',f:()=>adoptPet()}]:[]),
+ ...(S.pets.some(p=>p.alive)?[{t:'ดูแลสัตว์เลี้ยง',d:'ทำหมัน ขยายพันธุ์ ฉีดวัคซีน',f:()=>petCare()}]:[]),
  ...(a>=16?[{t:S.y>=2530?'เข้าคลินิกความงาม':'ไปร้านเสริมสวย',d:'เพิ่มเสน่ห์ มีโอกาสเจอคนมาจีบมากขึ้น',f:()=>beautyChoice()}]:[]),
  ...(!S.partner&&a>=18?[{t:S.y>=2555?'เล่นแอปหาคู่':S.y>=2540?'แชทหาเพื่อนออนไลน์':'ลงคอลัมน์หาเพื่อนในนิตยสาร',d:'ลุ้นเจอคนถูกใจ',f:()=>datingApp()}]:[]),
  ...(!S.partner&&a>=18&&S.friends.some(f=>f.alive)?[{t:'ให้เพื่อนแนะนำคนให้',d:'เพื่อนช่วยหาคู่',f:()=>introByFriend()},{t:'ขยับจากเพื่อนเป็นแฟน',d:'สารภาพกับเพื่อนสนิท',f:()=>friendToLove()}]:[]),
@@ -891,6 +894,46 @@ function babyPlan(){
  o.push({t:'ยังไม่พร้อม',d:'',f:()=>{}});
  return{imp:1,q:`วางแผนมีลูกกับ${P.name}`,o};
 }
+// ---------- สัตว์เลี้ยง ----------
+const BREED={สุนัข:[['หมาไทยพันธุ์ทางจากวัด',0,0],['ไทยหลังอาน',8000,0],['บางแก้ว',5000,0],['ปอมเมอเรเนียน',12000,2525],['ชิวาวา',10000,2545],['โกลเด้น รีทรีฟเวอร์',25000,2540],['ไซบีเรียน ฮัสกี้',20000,2545],['คอร์กี้',35000,2558],['ชิบะ อินุ',45000,2560],['ปั๊ก',18000,2550]],
+ แมว:[['แมวจรที่ช่วยมาจากซอย',0,0],['วิเชียรมาศ',4000,0],['สีสวาด (โคราช)',6000,0],['ขาวมณี',8000,2530],['เปอร์เซีย',12000,2530],['สก็อตติช โฟลด์',25000,2555],['เมนคูน',35000,2560],['บริติช ช็อตแฮร์',30000,2560]]};
+const PETN={สุนัข:['ข้าวตัง','ถุงทอง','บราวนี่','ดำ','โกโก้','มะม่วง','ลัคกี้','ไข่ตุ๋น','ซูชิ','ตูบ'],แมว:['ส้มจี๊ด','ขนมปัง','มิว','ทองหยอด','เมฆ','ส้มตำ','ปุยนุ่น','โมจิ','สีหมอก','เหมียว']};
+const cleanName=v=>(v||'').replace(/[<>&"'`]/g,'').trim().slice(0,20);
+function petSvg(t){return t==='แมว'?'<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#fde7c4"/><path d="M9 34 C8 22 11 15 20 15 C29 15 32 22 31 34Z M11 17 L10 6 L17 13Z M29 17 L30 6 L23 13Z" fill="#5a3b22"/></svg>':'<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#e3ecd2"/><path d="M10 35 C9 23 12 16 20 16 C28 16 31 23 30 35Z" fill="#4a3320"/><ellipse cx="9" cy="21" rx="4" ry="8" fill="#4a3320" transform="rotate(20 9 21)"/><ellipse cx="31" cy="21" rx="4" ry="8" fill="#4a3320" transform="rotate(-20 31 21)"/></svg>'}
+function namePet(pet,verb){let sug=shuffle(PETN[pet.type].filter(n=>!S.pets.some(x=>x.name===n))).slice(0,3);if(!sug.length)sug=[pick(PETN[pet.type])+' '+(S.pets.length+1)];
+ const fin=v=>{pet.name=v;S.pets.push(pet);fx({h:6});log(`${verb}${pet.type}${pet.breed} ${pet.sex==='ผู้'?'ตัวผู้':'ตัวเมีย'} ตั้งชื่อว่า "${v}"`,'good')};
+ return{imp:1,q:`ตั้งชื่อให้${pet.type}${pet.breed}${pet.sex==='ผู้'?'ตัวผู้':'ตัวเมีย'}ตัวใหม่`,input:{ph:'พิมพ์ชื่อที่อยากตั้ง',f:fin},o:sug.map(n=>({t:n,d:'ชื่อแนะนำ',f:()=>fin(n)}))};}
+function adoptPet(){
+ return{imp:1,q:'อยากเลี้ยงสัตว์อะไร',o:['สุนัข','แมว'].map(t=>({t:t==='สุนัข'?'สุนัข':'แมว',d:t==='สุนัข'?'ซื่อสัตย์ ต้องพาเดินเล่น':'น่ารัก ดูแลง่ายกว่า',f:()=>{
+  const L=[BREED[t][0]].concat(shuffle(BREED[t].slice(1).filter(b=>S.y>=b[2])).slice(0,4));
+  return{imp:1,q:`พ.ศ. ${S.y} จะรับ${t}พันธุ์ไหนมาเลี้ยง`,o:L.map(b=>({t:b[0],d:b[1]?`ราคาราว ${fmt(V(b[1]))}`:'รับมาเลี้ยงฟรี',ok:!b[1]||S.money>=V(b[1]),f:()=>{S.money-=V(b[1]);return namePet({type:t,breed:b[0],by:S.y,sex:pick(['ผู้','เมีย']),neut:false,alive:true,price:b[1]},'รับเลี้ยง')}})).concat([{t:'เปลี่ยนใจ',d:'',f:()=>{}}])}}})).concat([{t:'ยังไม่พร้อม',d:'',f:()=>{}}])};
+}
+function litter(m,f,auto){const n=R(2,m.type==='สุนัข'?6:5);let txt=`${f.name}คลอดลูก${m.type} ${n} ตัว`;
+ return{imp:1,q:`${txt} จะทำอย่างไรกับลูกๆ`,o:[
+  {t:'เก็บไว้เลี้ยงหนึ่งตัว ที่เหลือยกให้คนรู้จัก',d:'ได้สมาชิกใหม่',f:()=>{fx({c:2});return namePet({type:m.type,breed:m.breed===f.breed?m.breed:'พันธุ์ผสม',by:S.y,sex:pick(['ผู้','เมีย']),neut:false,alive:true,price:0},'เก็บลูกของ'+f.name+'ไว้เลี้ยง เป็น')}},
+  ...(m.breed===f.breed&&m.price>0?[{t:'ขายลูกทั้งหมด',d:`ได้ราว ${fmt(V(m.price)*n*.6)}`,f:()=>{S.money+=Math.round(V(m.price)*n*.6);log(`ขายลูก${m.type}${m.breed} ${n} ตัว`,'good')}}]:[]),
+  {t:'ยกให้คนรักสัตว์ทั้งหมด',d:'ใจบุญ',f:()=>{fx({h:3,c:3});log(`ยกลูก${m.type}ทั้ง ${n} ตัวให้คนรักสัตว์ไปเลี้ยง`,'good')}}]}}
+function petCare(){
+ const L=S.pets.filter(p=>p.alive),o=[];
+ for(const t of ['สุนัข','แมว']){const ms=L.filter(p=>p.type===t&&p.sex==='ผู้'&&!p.neut),fs=L.filter(p=>p.type===t&&p.sex==='เมีย'&&!p.neut);
+  if(ms.length&&fs.length)o.push({t:`ขยายพันธุ์${t} (${ms[0].name} กับ ${fs[0].name})`,d:'โอกาสสำเร็จราว 70%',f:()=>{if(Math.random()<.7)return litter(ms[0],fs[0]);log(`ลองให้${ms[0].name}กับ${fs[0].name}ผสมพันธุ์ แต่ยังไม่สำเร็จ`,'')}})}
+ const un=L.filter(p=>!p.neut);
+ if(un.length)o.push({t:`ทำหมันทั้งหมดที่ยังไม่ทำ (${un.length} ตัว)`,d:`ราวตัวละ ${fmt(V(3000))} ไม่มีลูกโดยไม่ตั้งใจ`,f:()=>{S.money-=V(3000)*un.length;un.forEach(p=>p.neut=true);log(`พา${un.map(p=>p.name).join(' ')}ไปทำหมัน`,'good')}});
+ un.forEach(p=>o.push({t:`ทำหมันเฉพาะ${p.name}`,d:`${p.type}${p.sex==='ผู้'?'ตัวผู้':'ตัวเมีย'} ${fmt(V(3000))}`,f:()=>{S.money-=V(3000);p.neut=true;log(`พา${p.name}ไปทำหมัน`,'good')}}));
+ o.push({t:'พาไปตรวจสุขภาพและฉีดวัคซีน',d:`${fmt(V(1500)*L.length)} สัตว์เลี้ยงแข็งแรงขึ้น`,f:()=>{S.money-=V(1500)*L.length;L.forEach(p=>p.vax=S.y);fx({h:2});log('พาสัตว์เลี้ยงไปฉีดวัคซีนประจำปี','good')}});
+ o.push({t:'ปิด',d:'',f:()=>{}});
+ return{imp:1,q:`ดูแลสัตว์เลี้ยง (${L.map(p=>p.name).join(', ')})`,o:o.slice(0,8)};
+}
+function petYear(){
+ const y=S.y,L=S.pets.filter(p=>p.alive);if(!L.length)return 0;let cost=0;
+ L.forEach(p=>{const pa=y-p.by,life=p.type==='สุนัข'?11:13;cost+=V(p.type==='สุนัข'?12000:8000);
+  if(pa>=life&&Math.random()<(pa-life+1)*.12+(p.vax===y-1?0:.03)){p.alive=false;p.dy=y;fx({h:-7});log(`${p.name} ${p.type}ที่เลี้ยงมา ${pa} ปี จากไปอย่างสงบ ทั้งบ้านร้องไห้`,'bad')}
+  else if(Math.random()<.06){const c=V(R(3,15)*1000);cost+=c;log(`${p.name}ป่วย ต้องพาไปหาหมอ ค่ารักษา ${fmt(c)}`,'bad')}
+  else if(Math.random()<.03){fx({h:-3});log(`${p.name}หลุดออกจากบ้านไปสองวัน ตามหาจนเจอที่ซอยข้างๆ`,'bad')}});
+ fx({h:Math.min(4,L.length)});
+ for(const t of ['สุนัข','แมว']){const m=L.find(p=>p.alive&&p.type===t&&p.sex==='ผู้'&&!p.neut),f=L.find(p=>p.alive&&p.type===t&&p.sex==='เมีย'&&!p.neut);if(m&&f&&Math.random()<.2)S.petLitter=[m,f]}
+ return cost;
+}
 function doAct(i){
  if(!S||!S.alive||S.ap<=0||(pending&&(pending.imp||pending.sub)))return;const a=ACTS()[i];if(!a||a.ok===false)return;
  S.ap--;const r=a.f();
@@ -923,6 +966,7 @@ function dilemma(){
 function getChoice(){
  const a=S.age;
  if(S.jail>0)return null;
+ if(S.petLitter){const [m,f]=S.petLitter;S.petLitter=null;if(m.alive&&f.alive){log(`${f.name}ตั้งท้องโดยไม่ได้ตั้งใจ เพราะยังไม่ได้ทำหมัน`,'');return litter(m,f)}}
  if(S.retry===a){S.retry=0;return uniChoice(true)}
  if(a>=25&&a<=50&&(a-25)%7===0)return Object.assign(homeChoice(),{q:`อายุ ${a} ปี ถึงรอบทบทวนที่อยู่อาศัย (ทุก 7 ปี) จะอยู่ที่เดิมหรือย้าย`});
  if(a<6){const e=eraChoice();if(e)return e;const x=sceneChoice();return x&&x.o?x:null}
@@ -1024,7 +1068,7 @@ function prow(p){const alive=p.alive,pa=(alive?S.y:p.dy||S.y)-p.by,cl2=closeLab(
 function renderFamily(){
  const g=(t,a)=>a.length?`<div class="fh">${t}</div>${a.map(prow).join('')}`:'';
  const partners=[...(S.partner?[S.partner]:[]),...S.exes];
- $('#family').innerHTML=`<h2>ครอบครัวและคนสำคัญ</h2>${g('พ่อแม่',S.parents)}${g('คนรัก',partners)}${g('ลูก',S.children)}${g('หลาน',S.grand)}${g('เหลน',S.great)}${g('ญาติ',S.kin)}${g('เพื่อนสนิท',S.friends)}`;
+ $('#family').innerHTML=`<h2>ครอบครัวและคนสำคัญ</h2>${g('พ่อแม่',S.parents)}${g('คนรัก',partners)}${g('ลูก',S.children)}${g('หลาน',S.grand)}${g('เหลน',S.great)}${g('ญาติ',S.kin)}${g('เพื่อนสนิท',S.friends)}${S.pets.length?`<div class="fh">สัตว์เลี้ยง</div>${S.pets.map(p=>`<div class="pp"><div class="av${p.alive?'':' dead'}" style="height:48px">${petSvg(p.type)}</div><div><div class="pn">${p.name} <span class="tag">${p.type}</span>${p.neut?' <span class="tag c">ทำหมันแล้ว</span>':''}</div><div class="pd">${p.breed} · ${p.sex==='ผู้'?'ตัวผู้':'ตัวเมีย'} · ${p.alive?'อายุ '+(S.y-p.by)+' ปี':'จากไปเมื่อ พ.ศ. '+p.dy}</div></div></div>`).join('')}`:''}`;
 }
 function renderActs(){
  const el=$('#acts');if(!S||!S.alive||S.age<10){el.innerHTML='<h2>กิจกรรมเพิ่มเติม</h2><p class="mut">ตั้งแต่อายุ 10 ปี เลือกทำกิจกรรมเองได้ปีละ 2 ครั้ง</p>';return}
@@ -1066,7 +1110,7 @@ function render(){
  if(!S.alive){
   $('#choice').innerHTML=`<div class="end"><b>${S.title}</b>${S.name} อยู่กรุงเทพฯ ตั้งแต่ พ.ศ. ${S.by} ถึง ${S.y} รวม ${S.age} ปี ความสุขเฉลี่ย ${S.avg}/100 ทรัพย์สินที่ทิ้งไว้ ${fmt(S.worth)}</div><button class="main" id="again">เกิดใหม่อีกครั้ง</button> <button class="ghost" id="home">กลับหน้าแรก</button>${past()}`;
  }else if(pending){
-  $('#choice').innerHTML=`<h2>${pending.imp?'<span class="tag b">คำถามสำคัญ · ต้องตอบก่อนไปต่อ</span><br>':''}${pending.q}</h2><div class="opts">${pending.o.map((o,i)=>`<button class="opt" data-i="${i}" ${o.ok===false?'disabled':''}>${o.t}<small>${o.ok===false?'ยังเลือกไม่ได้ในชีวิตนี้':o.d||''}</small></button>`).join('')}</div>`;
+  $('#choice').innerHTML=`<h2>${pending.imp?'<span class="tag b">คำถามสำคัญ · ต้องตอบก่อนไปต่อ</span><br>':''}${pending.q}</h2>${pending.input?`<div class="r" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><input id="petname" maxlength="20" placeholder="${pending.input.ph}" style="border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;flex:1 1 180px"><button class="main" id="nameok">ตั้งชื่อนี้</button></div>`:''}<div class="opts">${pending.o.map((o,i)=>`<button class="opt" data-i="${i}" ${o.ok===false?'disabled':''}>${o.t}<small>${o.ok===false?'ยังเลือกไม่ได้ในชีวิตนี้':o.d||''}</small></button>`).join('')}</div>`;
  }else{
   $('#choice').innerHTML=`<h2>${S.age<6?'วัยเด็กเล็ก ยังไม่ต้องตัดสินใจอะไร':(S.jail>0?`อยู่ในเรือนจำ เหลืออีก ${S.jail} ปี`:'ปีนี้ไม่มีเรื่องต้องตัดสินใจ ลองเลือกกิจกรรมด้านล่าง แล้วกดปีถัดไป')}</h2><button class="main" id="next">ปีถัดไป</button>`;
  }
@@ -1088,6 +1132,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  if(t.id==='born'){readMe();newLife()}
  else if(t.id==='bornme'){const m=readMe();if(m&&m>=2500)newLife(m);else{const i=$('#me');if(i){i.focus();i.placeholder='ใส่ปี 2500–'+NOW}}}
  else if(t.id==='again')newLife();else if(t.id==='home'){S=null;render()}
+ else if(t.id==='nameok'){const v=cleanName($('#petname').value);if(!v||!pending||!pending.input)return;const P=pending;const r=P.input.f(v);if(P.act){if(r&&r.o){r.act=1;r.imp=1;pending=r}else{pending=S.stash||null;S.stash=null}render()}else{if(r&&r.o){r.sub=1;pending=r;render()}else nextYear()}}
  else if(t.dataset.a!=null)doAct(+t.dataset.a);
  else if(t.id==='next'){S.mark=S.log.length;nextYear()}else if(t.dataset.i!=null)choose(+t.dataset.i)});
 render();
