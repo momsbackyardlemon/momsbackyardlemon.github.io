@@ -368,6 +368,7 @@ function nextYear(){
  if(S.edu===2&&a<S.end&&S.fee){const t=V(S.fee);inc-=t;cost+=t}
  const petC=S.age>=8?petYear():0;if(petC){inc-=petC;cost+=petC}
  S.fin={gross,cost};
+ if(S.job){const r=S.sal*12/inf(y);if(r>(S.peak||0)){S.peak=r;S.peakJob=S.job[1]}}if(S.biz){S.bizY=(S.bizY||0)+1;S.bizName=S.biz[0]}if(S.money<0&&a>=23)S.debtY=(S.debtY||0)+1;
  // หนี้ท่วม: ขายทรัพย์สินใช้หนี้
  if(S.money+inc<-V(300000)&&S.car){S.money+=Math.round(S.car.v*.7);S.car=null;fx({h:-5});log('หนี้ท่วมหัว ต้องขายรถใช้หนี้','bad')}
  if(S.money+inc<-V(600000)&&S.home&&!S.home.owner){S.money+=Math.round((S.home.v-S.home.bal)*.85);S.home=null;S.rent={k:'room'};fx({h:-10});log('ผ่อนบ้านไม่ไหว ต้องขายบ้านใช้หนี้ ย้ายกลับไปเช่าห้อง','bad')}
@@ -1045,13 +1046,66 @@ function choose(i){
  const r=op.f();
  if(r&&r.o){r.sub=1;pending=r;render()}else nextYear();
 }
+// นิยามชีวิตจากเรื่องราวที่ผ่านมา
+function lifeSummary(){
+ const L=S.log.filter(l=>l.c!=='news'),good=L.filter(l=>l.c==='good').length,bad=L.filter(l=>l.c==='bad').length;
+ const real=S.worth/inf(S.y),jailed=L.some(l=>/จำคุก/.test(l.t)),exes=S.exes.filter(x=>x.rel==='อดีตคนรัก'),divs=exes.filter(x=>x.div).length;
+ const loves=[...S.exes.filter(x=>x.rel!=='อดีตคนรัก'),...(S.partner?[S.partner]:[])],main=loves.sort((a,b)=>((b.dy||S.y)-b.since)-((a.dy||S.y)-a.since))[0];
+ const yrsLove=main?(main.dy||S.y)-main.since:0,soul=main&&main.soul,wed=main&&(main.st==='married'||main.dy&&main.st==='married');
+ const desc=S.grand.length+S.great.length,stars=allFam().filter(p=>p.star).length,pets=S.pets.length,inh=L.some(l=>/มรดก/.test(l.t));
+ const A=[];const add=(w,t)=>A.push([w,t]);
+ if(S.age<40)add(100,'ชีวิตที่สั้น แต่มีความหมาย');
+ if(jailed)add(80,good>bad?'คนที่เคยพลาด แล้วลุกขึ้นใหม่ได้':'ชีวิตที่หลงทางและชดใช้');
+ if(real>=30e6)add(75,`มหาเศรษฐีแห่งเขต${S.d[0]}`);else if(real>=10e6)add(55,'ผู้มีอันจะกินที่สร้างตัวเอง');
+ if((S.bizY||0)>=10)add(60,`เถ้าแก่ผู้สร้าง${S.bizName||'กิจการ'}มากับมือ`);
+ if((S.debtY||0)>=20)add(48,'ชีวิตที่แบกหนี้มาเกือบทั้งชีวิต');else if((S.debtY||0)>=8)add(36,'คนที่ดิ้นรนกับหนี้สินอยู่หลายปี');
+ if(soul&&yrsLove>=30)add(52,`รักเดียวใจเดียวกับ${main.name}ตลอด ${yrsLove} ปี`);else if(wed&&yrsLove>=40)add(46,`คู่ชีวิตที่ประคองกันมา ${yrsLove} ปี`);
+ if(exes.length>=3)add(60,'นักรักผู้ไม่เคยหยุดหวัง');else if(divs>=2)add(55,'ชีวิตคู่ที่ล้มลุกคลุกคลาน');
+ if(desc>=4)add(58,'ร่มโพธิ์ร่มไทรของลูกหลาน');
+ if((S.peak||0)>=1.2e6)add(57,`มืออาชีพแถวหน้าในอาชีพ${S.peakJob}`);
+ if(S.star)add(70,'คนดังของยุค');else if(stars)add(40,'คนธรรมดาในโลกของคนดัง');
+ if(pets>=4)add(42,'ทาสหมาทาสแมวตัวจริง');
+ if(bad>good*1.3)add(50,'นักสู้ที่ไม่เคยยอมแพ้โชคชะตา');
+ if(!loves.length&&!exes.length&&S.age>=55)add(45,'ชีวิตโสดที่เป็นตัวของตัวเอง');
+ if(S.honor===2)add(38,'หัวกะทิตั้งแต่สมัยเรียน');
+ if(S.age>=95)add(48,'ผู้อายุยืนเกือบร้อยปี');
+ if(S.kids>=3)add(47,`${S.sex==='ชาย'?'พ่อ':'แม่'}ผู้ทุ่มเทให้ลูก ${S.kids} คน`);
+ if(S.id&&S.out)add(50,'คนที่กล้าเป็นตัวของตัวเอง');
+ const pj=S.peakJob||'';
+ if(/ข้าราชการ|ครู|ตำรวจ|ทหาร/.test(pj))add(40,`${pj}ผู้รับใช้ส่วนรวมทั้งชีวิต`);
+ if(/แพทย์|พยาบาล|เภสัช|ทันต/.test(pj))add(44,`${pj}ผู้ดูแลชีวิตคนอื่น`);
+ if(/วิน|ไรเดอร์|แท็กซี่|รถเมล์|รับจ้าง|แรงงาน|ทำความสะอาด|รปภ|หาบเร่/.test(pj))add(38,`${pj}ผู้หาเช้ากินค่ำในเมืองใหญ่`);
+ if(/นักการเมือง/.test(pj))add(55,`${pj}ผู้มีบารมีในย่าน`);
+ if(/พิธีกร|นักแสดง|อินฟลู|ครีเอเตอร์|นักร้อง/.test(pj))add(50,`${pj}ที่คนจดจำ`);
+ if(L.some(l=>/ถูกลอตเตอรี่รางวัลที่ 1|ถูกรางวัลที่ 1/.test(l.t)))add(56,'เศรษฐีลอตเตอรี่');
+ if(S.age>=85&&S.he>=60)add(42,'คนแข็งแรงที่อายุยืน');
+ if(L.filter(l=>/ย้าย/.test(l.t)).length>=5)add(34,'นักย้ายบ้านแห่งกรุงเทพฯ');
+ if(L.filter(l=>/เที่ยว/.test(l.t)).length>=8)add(36,'นักเดินทางตัวยง');
+ if(L.some(l=>/ต้มยำกุ้ง/.test(l.t))&&L.some(l=>/เลิกจ้าง|ขาดทุน/.test(l.t)))add(40,'ผู้รอดจากพิษต้มยำกุ้ง');
+ add(20,avg2tag(S.avg));
+ A.forEach(x=>x[0]+=Math.random()*14);
+ A.sort((a,b)=>b[0]-a[0]);S.title=A[0][1];S.tags=A.slice(1,4).map(x=>x[1]).filter(t=>t!==S.title);
+ const tier=real>=30e6?'ร่ำรวยมาก':real>=10e6?'มีอันจะกิน':real>=2e6?'พอมีพอใช้':real>=0?'พอกินพอใช้':'มีหนี้ติดตัว';
+ const big=L.filter(l=>l.c==='big'&&!/^เกิดเป็น|จากไป|^ข่าว/.test(l.t)),hi=big.length?shuffle(big).slice(0,2).reverse():[];
+ const st=[`${S.name}เกิดเมื่อ พ.ศ. ${S.by} ที่เขต${S.d[0]} ใน${S.fam.n}`,
+  S.uni?`เรียนจบ${S.major?'สาขา'+S.major:'คณะ'+(FAC[S.fac]?FAC[S.fac][0]:'')} ${S.uni}${S.honor?` ด้วยเกียรตินิยมอันดับ${S.honor===2?'หนึ่ง':'สอง'}`:''}`:S.edu===1?'เรียนจบสายอาชีพ ปวส.':S.age>=18?'เริ่มทำงานตั้งแต่จบ ม.6':'',
+  S.peakJob?`ทำงานสูงสุดในตำแหน่ง${S.peakJob}${S.bizY?` และทำธุรกิจ${S.bizName}อยู่ ${S.bizY} ปี`:''}`:S.bizY?`ทำธุรกิจ${S.bizName}อยู่ ${S.bizY} ปี`:'',
+  main?`${wed?'ใช้ชีวิตคู่':'คบหา'}กับ${main.name}${yrsLove?'นาน '+yrsLove+' ปี':''}${exes.length?` ผ่านความรักที่ไม่สมหวังมา ${exes.length} ครั้ง`:''}${divs?` (หย่า ${divs} ครั้ง)`:''}`:exes.length?`ผ่านความรักมา ${exes.length} ครั้ง แต่ไม่มีใครอยู่ด้วยจนวันสุดท้าย`:'ใช้ชีวิตโสดมาตลอด',
+  S.kids?`มีลูก ${S.kids} คน${S.grand.length?` หลาน ${S.grand.length} คน`:''}${S.great.length?` เหลน ${S.great.length} คน`:''}`:'',
+  (S.debtY||0)>=5?`เป็นหนี้อยู่ ${S.debtY} ปี`:'',jailed?'เคยต้องโทษจำคุก':'',inh?'ได้รับมรดกจากพ่อแม่':'',
+  hi.length?`เรื่องที่จำได้ไม่ลืม: ${hi.map(l=>l.t).join(' / ')}`:'',
+  `ปิดฉากชีวิตในวัย ${S.age} ปี (${S.cause}) ทิ้งทรัพย์สินไว้ ${fmt(S.worth)} ฐานะ${tier}`];
+ S.story=st.filter(Boolean).join(' · ');
+ S.score={h:S.avg,good,bad,tier};
+}
+const avg2tag=a=>a>=75?'ชีวิตที่มีความสุขแทบทุกวัน':a>=60?'ชีวิตเรียบง่ายที่อบอุ่น':a>=45?'ชีวิตคนกรุงที่มีขึ้นมีลง':'ชีวิตที่ต้องอดทนมาตลอด';
 function die(cause){
  S.alive=false;pending=null;S.cause=cause||'ชราภาพ';
  const young=S.age<60;
  log(young?`จากไปก่อนวัยอันควรในวัย ${S.age} ปี เมื่อ พ.ศ. ${S.y} สาเหตุ: ${S.cause} คนที่รักต่างเสียใจกับการจากไปอย่างกะทันหัน`:`จากไปในวัย ${S.age} ปี เมื่อ พ.ศ. ${S.y} สาเหตุ: ${S.cause} ที่${/อุบัติเหตุ|จมน้ำ/.test(S.cause)?'โรงพยาบาล':'บ้านในเขต'+S.d[0]} รายล้อมด้วยคนที่รัก`,'big');
  const avg=Math.round(S.hs/Math.max(1,S.ys));
- S.title=avg>=75?'ชีวิตดีมากๆ':avg>=60?'ชีวิตที่อบอุ่น':avg>=45?'ชีวิตที่มีขึ้นมีลง':'ชีวิตที่สู้มาตลอด';
- S.avg=avg;S.worth=S.money+(S.home&&!S.home.owner?S.home.v-S.home.bal:0)+(S.car?S.car.v:0);
+ S.avg=avg;S.worth=S.money+(S.home&&!S.home.owner?S.home.v-S.home.bal:0)+(S.car?S.car.v:0)+(S.gold||0)*goldP(S.y);
+ lifeSummary();
  try{const p=JSON.parse(localStorage.getItem('bkk-lives')||'[]');p.unshift({n:S.name,d:S.d[0],by:S.by,dy:S.y,t:S.title});localStorage.setItem('bkk-lives',JSON.stringify(p.slice(0,8)))}catch(e){}
  stopAuto();render();
 }
@@ -1108,7 +1162,7 @@ function render(){
   ${S.news.length?`<div class="newsline">${S.news.map(n=>`<div><span class="tag ${tagc(n[1])}">${n[1]}</span>${n[2]}</div>`).join('')}</div>`:''}</div>`;
  renderFamily();renderActs();
  if(!S.alive){
-  $('#choice').innerHTML=`<div class="end"><b>${S.title}</b>${S.name} อยู่กรุงเทพฯ ตั้งแต่ พ.ศ. ${S.by} ถึง ${S.y} รวม ${S.age} ปี ความสุขเฉลี่ย ${S.avg}/100 ทรัพย์สินที่ทิ้งไว้ ${fmt(S.worth)}</div><button class="main" id="again">เกิดใหม่อีกครั้ง</button> <button class="ghost" id="home">กลับหน้าแรก</button>${past()}`;
+  $('#choice').innerHTML=`<div class="end"><b>${S.title}</b>${S.tags&&S.tags.length?`<div style="margin:6px 0 8px;display:flex;flex-wrap:wrap;gap:6px">${S.tags.map(t=>`<span class="tag c">${t}</span>`).join('')}</div>`:''}<p style="margin:6px 0">${S.story||''}</p><div style="font-size:14px;opacity:.9">พ.ศ. ${S.by}–${S.y} · ความสุขเฉลี่ย ${S.avg}/100 · เรื่องดี ${S.score?S.score.good:0} ครั้ง · เรื่องร้าย ${S.score?S.score.bad:0} ครั้ง</div></div><button class="main" id="again">เกิดใหม่อีกครั้ง</button> <button class="ghost" id="home">กลับหน้าแรก</button>${past()}`;
  }else if(pending){
   $('#choice').innerHTML=`<h2>${pending.imp?'<span class="tag b">คำถามสำคัญ · ต้องตอบก่อนไปต่อ</span><br>':''}${pending.q}</h2>${pending.input?`<div class="r" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><input id="petname" maxlength="20" placeholder="${pending.input.ph}" style="border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;flex:1 1 180px"><button class="main" id="nameok">ตั้งชื่อนี้</button></div>`:''}<div class="opts">${pending.o.map((o,i)=>`<button class="opt" data-i="${i}" ${o.ok===false?'disabled':''}>${o.t}<small>${o.ok===false?'ยังเลือกไม่ได้ในชีวิตนี้':o.d||''}</small></button>`).join('')}</div>`;
  }else{
