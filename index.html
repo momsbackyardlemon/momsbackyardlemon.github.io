@@ -314,7 +314,7 @@ function newLife(by){
  const fam=wpick(families),d=pick(districts);
  by=by||R(2500,NOW);
  const sx=pick(['ชาย','หญิง']);
- S={by,y:by,name:'',sex:sx,look:mkLook(),d,fam,age:0,money:0,h:R(60,75),he:R(70,90),k:R(5,15),c:fam.c,edu:-1,sch:0,end:0,job:null,sal:0,biz:null,bizy:0,pension:0,partner:null,kids:0,parents:[],children:[],kin:[],friends:[],rent:null,withPar:0,grand:[],great:[],exes:[],mark:0,home:null,nearRail:false,married:false,id:null,idAge:R(13,17),out:false,later:[],ins:{health:false},car:null,off:0,seen:{},jail:0,gold:0,ap:0,lastF:-9,pets:[],lk:R(30,70),fin:null,lucky:Math.random()<.42,alive:true,hs:0,ys:0,log:[],news:[]};
+ S={by,y:by,name:'',sex:sx,look:mkLook(),d,fam,age:0,money:0,h:R(60,75),he:R(70,90),k:R(5,15),c:fam.c,edu:-1,sch:0,end:0,job:null,sal:0,biz:null,bizy:0,pension:0,partner:null,kids:0,parents:[],children:[],kin:[],friends:[],rent:null,withPar:0,grand:[],great:[],exes:[],mark:0,home:null,nearRail:false,married:false,id:null,idAge:R(13,17),out:false,later:[],ins:{health:false},car:null,off:0,seen:{},jail:0,gold:0,ap:0,lastF:-9,pets:[],assets:[],lk:R(30,70),fin:null,lucky:Math.random()<.42,alive:true,hs:0,ys:0,log:[],news:[]};
  if(Math.random()<.1){S.id=pick(IDS.filter(x=>S.sex==='ชาย'?x!=='เลสเบี้ยน'&&x!=='ผู้ชายข้ามเพศ':x!=='เกย์'&&x!=='ผู้หญิงข้ามเพศ'))}
  S.name=pick(NAMES[sx][by<2525?'old':'new']);
  const fi=families.indexOf(fam),fj=PJ[fi];
@@ -367,9 +367,11 @@ function nextYear(){
   const c=base+life+kidsC;inc-=c;cost+=c}
  if(S.edu===2&&a<S.end&&S.fee){const t=V(S.fee);inc-=t;cost+=t}
  const petC=S.age>=8?petYear():0;if(petC){inc-=petC;cost+=petC}
+ if(S.assets.length){const ay=assetYear(y);inc+=ay.inc-ay.cost;gross+=ay.inc;cost+=ay.cost}
  S.fin={gross,cost};
  if(S.job){const r=S.sal*12/inf(y);if(r>(S.peak||0)){S.peak=r;S.peakJob=S.job[1]}}if(S.biz){S.bizY=(S.bizY||0)+1;S.bizName=S.biz[0]}if(S.money<0&&a>=23)S.debtY=(S.debtY||0)+1;
  // หนี้ท่วม: ขายทรัพย์สินใช้หนี้
+ while(S.money+inc<-V(200000)&&S.assets.length){const a=S.assets.sort((x,z)=>aEq(z)-aEq(x))[0];S.money+=Math.round(aEq(a)*.9);S.assets.shift();fx({h:-4});log(`หนี้ท่วม ต้องขาย${aName(a)}ใช้หนี้`,'bad')}
  if(S.money+inc<-V(300000)&&S.car){S.money+=Math.round(S.car.v*.7);S.car=null;fx({h:-5});log('หนี้ท่วมหัว ต้องขายรถใช้หนี้','bad')}
  if(S.money+inc<-V(600000)&&S.home&&!S.home.owner){S.money+=Math.round((S.home.v-S.home.bal)*.85);S.home=null;S.rent={k:'room'};fx({h:-10});log('ผ่อนบ้านไม่ไหว ต้องขายบ้านใช้หนี้ ย้ายกลับไปเช่าห้อง','bad')}
  if(S.money+inc<-Math.max(V(1500000),gross*4)){S.money=-inc;fx({h:-15,c:-8});S.ins.health=false;log('ถูกเจ้าหนี้ฟ้องล้มละลาย ทรัพย์สินถูกยึด ต้องเริ่มต้นใหม่จากศูนย์','bad')}
@@ -673,17 +675,18 @@ function sellHome(quiet){if(!S.home)return;if(S.home.owner){log(`ย้ายอ
 // รถรุ่นฮิตตามยุค: [รุ่น, ตั้งแต่, ถึง, ราคา, ปีอ้างอิงราคา, ระดับ]
 const CARS=[['โตโยต้า ฟอร์จูนเนอร์',2548,9999,1300000,2555,'SUV'],['ฮอนด้า ซีอาร์-วี',2539,9999,1000000,2550,'SUV'],['นิสสัน คิกส์',2563,9999,900000,2564,'SUV'],['ปอร์เช่ คาเยนน์',2546,9999,6500000,2560,'สปอร์ตหรู'],['วอลโว่ เอกซ์ซี 40',2561,9999,2000000,2562,'หรู'],['เมอร์เซเดส-เบนซ์ จีแอลเอ',2558,9999,2500000,2563,'หรู'],['บีเอ็มดับเบิลยู ซีรีส์ 3',2525,9999,2300000,2560,'หรู'],['บีเอ็มดับเบิลยู ซีรีส์ 5',2525,9999,3400000,2560,'หรู'],['เทสลา โมเดล 3',2566,9999,1600000,2566,'รถไฟฟ้า'],['เทสลา โมเดล วาย',2566,9999,1950000,2566,'รถไฟฟ้า'],['ดัทสัน บลูเบิร์ด',2500,2518,45000,2510,'ประหยัด'],['โตโยต้า โคโรน่า',2505,2530,60000,2512,'ครอบครัว'],['เมอร์เซเดส-เบนซ์ ซีดาน',2500,2539,180000,2512,'หรู'],['เมอร์เซเดส-เบนซ์ ซีคลาส',2540,9999,2200000,2555,'หรู'],['โตโยต้า โคโรลล่า รุ่นเก่า',2515,2530,110000,2522,'ครอบครัว'],['ดัทสัน ซันนี่',2515,2535,95000,2522,'ประหยัด'],['อีซูซุ กระบะ',2515,2531,80000,2522,'กระบะ'],['โตโยต้า โคโรลล่า (โฉมสามห่วง/โดเรม่อน)',2531,2544,420000,2535,'ครอบครัว'],['ฮอนด้า ซีวิค',2530,9999,480000,2535,'สปอร์ต'],['อีซูซุ ทีเอฟอาร์ มังกรทอง',2531,2545,300000,2535,'กระบะ'],['ฮอนด้า ซิตี้',2539,9999,420000,2540,'ประหยัด'],['โตโยต้า วีออส',2545,9999,520000,2545,'ประหยัด'],['ฮอนด้า แจ๊ส',2546,9999,560000,2547,'ประหยัด'],['โตโยต้า ไฮลักซ์ วีโก้',2547,2558,480000,2550,'กระบะ'],['อีซูซุ ดีแมคซ์',2545,9999,560000,2550,'กระบะ'],['นิสสัน มาร์ช',2553,2566,400000,2555,'อีโคคาร์'],['โตโยต้า ยาริส เอทีฟ',2560,9999,580000,2562,'อีโคคาร์'],['โตโยต้า แคมรี่',2545,9999,1500000,2555,'หรู'],['เอ็มจี แซดเอส อีวี',2562,9999,1050000,2563,'รถไฟฟ้า'],['บีวายดี ดอลฟิน',2566,9999,700000,2567,'รถไฟฟ้า'],['บีวายดี แอตโต 3',2565,9999,1100000,2566,'รถไฟฟ้า']];
 const carPrice=(c,y)=>Math.round(c[3]*Math.pow(y>c[4]?1.015:1.03,y-c[4]));
-function carChoice(rebate){
- const y=S.y,list=CARS.filter(c=>y>=c[1]&&y<=c[2]&&(!S.car||S.car.n!==c[0]));
+function carChoice(rebate,extra){
+ const y=S.y,list=CARS.filter(c=>y>=c[1]&&y<=c[2]&&(extra||!S.car||S.car.n!==c[0]));
  const o=shuffle(list).slice(0,6).sort((a,b)=>carPrice(a,y)-carPrice(b,y)).map(c=>{const pr=carPrice(c,y),down=Math.round(pr*.25),pay=Math.round((pr-down)*1.18/5);
-  const eq=S.money+(S.car?S.car.v:0);
+  const eq=S.money+(S.car&&!extra?S.car.v:0);
   return{t:c[0],d:`${c[5]} · ราคาราว ${fmt(pr)} · ผ่อน: ดาวน์ ${fmt(down)} เดือนละ ${fmt(pay/12)}${eq>=pr?' · จ่ายเงินสดได้':''}`,ok:eq>=down&&!S.debt,f:()=>({imp:1,q:`จะจ่ายค่า${c[0]}แบบไหน (ราคา ${fmt(pr)})`,o:[
    {t:'จ่ายเงินสดเต็มจำนวน',d:`ไม่มีดอกเบี้ย เงินเก็บเหลือราว ${fmt(eq-pr)}`,ok:eq>=pr,f:()=>buyIt(1)},
    {t:'ผ่อน 5 ปี',d:`ดาวน์ ${fmt(down)} ผ่อนเดือนละ ${fmt(pay/12)}`,f:()=>buyIt(0)}]})};
-  function buyIt(cash){if(S.car){S.money+=S.car.v;log(`ขาย${S.car.n}ได้ ${fmt(S.car.v)}`,'')}S.money-=cash?pr:down;if(rebate)S.money+=Math.min(100000,Math.round(pr*.1));S.car={n:c[0],v:pr,ev:c[5]==='รถไฟฟ้า',ins:0,left:cash?0:5,pay:cash?0:pay};fx({h:/หรู|สปอร์ตหรู/.test(c[5])?8:5,c:/หรู/.test(c[5])?5:0});log(`ออกรถ${c[0]} ราคา ${fmt(pr)}${cash?' จ่ายเงินสด':' ผ่อน 5 ปี'}${rebate?' ได้คืนภาษีรถคันแรก':''}`,'big');
+  function buyIt(cash){if(extra){S.money-=cash?pr:down;const A={kind:'car',n:c[0],v:pr,ev:c[5]==='รถไฟฟ้า',ins:0,left:cash?0:5,pay:cash?0:pay,since:y};S.assets.push(A);fx({h:4});log(`ซื้อ${c[0]}เป็นรถคันที่ ${1+(S.car?1:0)+S.assets.filter(a=>a.kind==='car').length-1} ราคา ${fmt(pr)}${cash?' จ่ายเงินสด':' ผ่อน 5 ปี'}`,'big');return{imp:1,q:`จะทำประกันให้${c[0]}แบบไหน`,o:[{t:'ประกันชั้น 1',d:`ปีละราว ${fmt(Math.max(V(8000),pr*.03))}`,f:()=>{A.ins=1}},{t:'ประกันชั้น 3',d:`ปีละ ${fmt(V(4000))}`,f:()=>{}}]}}
+   if(S.car){S.money+=S.car.v;log(`ขาย${S.car.n}ได้ ${fmt(S.car.v)}`,'')}S.money-=cash?pr:down;if(rebate)S.money+=Math.min(100000,Math.round(pr*.1));S.car={n:c[0],v:pr,ev:c[5]==='รถไฟฟ้า',ins:0,left:cash?0:5,pay:cash?0:pay};fx({h:/หรู|สปอร์ตหรู/.test(c[5])?8:5,c:/หรู/.test(c[5])?5:0});log(`ออกรถ${c[0]} ราคา ${fmt(pr)}${cash?' จ่ายเงินสด':' ผ่อน 5 ปี'}${rebate?' ได้คืนภาษีรถคันแรก':''}`,'big');
    return{imp:1,q:`จะทำประกันให้${c[0]}แบบไหน`,o:[{t:'ประกันชั้น 1',d:`ปีละราว ${fmt(Math.max(V(8000),pr*.03))} คุ้มครองน้ำท่วม รถชน รถหาย`,f:()=>{if(S.car){S.car.ins=1;log('ทำประกันรถชั้น 1','good')}}},{t:'ประกันชั้น 3',d:`ปีละ ${fmt(V(4000))} คุ้มครองแค่คู่กรณี`,f:()=>{if(S.car)S.car.ins=0}}]}}});
- if(S.car)o.push({t:`ขาย${S.car.n}`,d:`ได้ราว ${fmt(S.car.v)}${S.car.left?` (ยังผ่อนอีก ${S.car.left} ปี จะปิดยอดให้)`:''}`,f:()=>{const net=S.car.v-(S.car.left?S.car.pay*S.car.left*.8:0);S.money+=Math.round(net);log(`ขาย${S.car.n} เหลือเงิน ${fmt(net)}`,'');S.car=null}});
- o.push({t:S.car?'ใช้คันเดิมต่อ':'ยังไม่ซื้อ',d:'ใช้ขนส่งสาธารณะ',f:()=>{}});
+ if(S.car&&!extra)o.push({t:`ขาย${S.car.n}`,d:`ได้ราว ${fmt(S.car.v)}${S.car.left?` (ยังผ่อนอีก ${S.car.left} ปี จะปิดยอดให้)`:''}`,f:()=>{const net=S.car.v-(S.car.left?S.car.pay*S.car.left*.8:0);S.money+=Math.round(net);log(`ขาย${S.car.n} เหลือเงิน ${fmt(net)}`,'');S.car=null}});
+ o.push({t:extra?'ยังไม่ซื้อเพิ่ม':S.car?'ใช้คันเดิมต่อ':'ยังไม่ซื้อ',d:extra?'':'ใช้ขนส่งสาธารณะ',f:()=>{}});
  return{imp:1,q:`พ.ศ. ${y} รถรุ่นฮิตในโชว์รูม (ราคาโดยประมาณของยุคนั้น)`,o};
 }
 const busTxt=()=>S.y>=2551&&S.y<=2565?'นั่งรถเมล์ฟรี':'นั่งรถเมล์';
@@ -839,7 +842,8 @@ function ACTS(){const a=S.age,y=S.y,g=goldP(y);return[
  ...(!S.partner&&a>=18&&S.friends.some(f=>f.alive)?[{t:'ให้เพื่อนแนะนำคนให้',d:'เพื่อนช่วยหาคู่',f:()=>introByFriend()},{t:'ขยับจากเพื่อนเป็นแฟน',d:'สารภาพกับเพื่อนสนิท',f:()=>friendToLove()}]:[]),
  ...(S.partner&&S.partner.st==='married'&&S.kids<6&&a<=55?[{t:S.pg?'วางแผนรับบุตรบุญธรรม':'วางแผนมีลูก',d:S.babyTry===S.y?'ลองไปแล้วปีนี้ รอปีหน้า':'ลุ้นสมาชิกใหม่ในบ้าน',ok:S.babyTry!==S.y,f:()=>babyPlan()}]:[]),
  ...(S.partner&&S.partner.st==='dating'&&a>=18?[{t:`ขอ${S.partner.name}แต่งงาน`,d:`คบกันมา ${Math.max(0,S.y-S.partner.since)} ปี · ${closeLab(S.partner.close)[0]}`,f:()=>proposeChoice()}]:[]),
- ...(a>=35&&S.children.concat(S.grand,S.great).some(c=>c.alive)?[{t:'โอนเงินหรือทรัพย์สินให้ลูกหลาน',d:'เลือกคนและสิ่งที่จะให้',f:()=>giveKin()}]:[]),
+ ...(a>=20?[{t:'จัดการทรัพย์สิน',d:`รถ บ้าน คอนโด ที่ดิน${S.assets.length?` (มี ${S.assets.length} รายการ)`:''}`,f:()=>assetsChoice()}]:[]),
+ ...(a>=30&&recips().length?[{t:'โอนเงินหรือทรัพย์สินให้คนในครอบครัว',d:'คู่ชีวิต ลูก หลาน เลือกคนได้',f:()=>giveKin()}]:[]),
  ...(a>=55&&S.children.concat(S.grand).some(c=>c.alive&&S.y-c.by>=22)?[{t:'ขอเงินช่วยเหลือจากลูกหลาน',d:'ดูว่าใครพอช่วยได้',f:()=>askKin()}]:[]),
  ...(a>=12?[{t:'เรียนภาษาอังกฤษ',d:`ความรู้ + ${fmt(V(5000))}`,f:()=>{fx({k:4,m:-5000});log('ลงเรียนภาษาอังกฤษตอนเย็น','good')}}]:[])
 ]}
@@ -856,9 +860,59 @@ function askKin(){
  return{imp:1,q:'อยากขอเงินช่วยเหลือจากใคร (ยิ่งใกล้ชิดยิ่งมีโอกาสได้ แต่ถ้าโดนปฏิเสธจะห่างกันลง)',o};
 }
 // โอนเงินหรือทรัพย์สินให้ลูกหลาน
+// ---------- ทรัพย์สิน: รถหลายคัน บ้านหลายหลัง ที่ดิน ----------
+const LANDPTS=[[2500,30],[2520,300],[2530,3000],[2539,10000],[2542,7000],[2550,12000],[2560,25000],[2569,40000]];
+const landP=y=>lerp(LANDPTS,y);
+const LANDLOC=[['หนองจอก',.7],['ลาดกระบัง',.9],['บางขุนเทียน',.8],['ทวีวัฒนา',1],['มีนบุรี',.95],['สายไหม',1],['บางนา',1.4],['ลาดพร้าว',1.8]];
+const aName=a=>a.kind==='car'?a.n:a.kind==='land'?`ที่ดิน ${a.wah} ตร.ว. ย่าน${a.loc}`:`${HOUSE[a.k].n}${a.loc?' ย่าน'+a.loc:''}`;
+const aEq=a=>Math.max(0,a.v-(a.bal||0)-(a.kind==='car'&&a.left?a.pay*a.left*.8:0));
+function invHomeChoice(){
+ const y=S.y,o=[];
+ for(const k in HOUSE){const H=HOUSE[k];if(y<(H.from||0))continue;const pr=hp(k,y),down=Math.round(pr*.2),pay=mort(pr-down,20,rate(y)+.005),loc=pick(['ลาดพร้าว','บางนา','รัชดา','อ่อนนุช','บางแค','รามอินทรา','สาทร','ห้วยขวาง']);
+  o.push({t:`ซื้อ${H.n}ย่าน${loc}เพิ่ม`,d:`ราคาราว ${fmt(pr)} · ปล่อยเช่าได้ราวเดือนละ ${fmt(pr*.045/12)}`,ok:S.money>=down&&!S.debt,f:()=>{
+   const buy=cash=>{S.money-=cash?pr:down;S.assets.push({kind:'home',k,loc,v:pr,bal:cash?0:pr-down,pay:cash?0:pay,left:cash?0:20,rent:false,since:y});fx({h:4});log(`ซื้อ${H.n}ย่าน${loc}ไว้เป็นทรัพย์สิน ราคา ${fmt(pr)}${cash?' จ่ายเงินสด':' ผ่อน 20 ปี'}`,'big')};
+   return{imp:1,q:`จะจ่ายค่า${H.n}ย่าน${loc}แบบไหน`,o:[{t:'จ่ายเงินสด',d:fmt(pr),ok:S.money>=pr,f:()=>buy(1)},{t:'ผ่อน 20 ปี',d:`ดาวน์ ${fmt(down)} ผ่อนเดือนละ ${fmt(pay/12)}`,f:()=>buy(0)}]}}})}
+ o.push({t:'ยังไม่ซื้อ',d:'',f:()=>{}});return{imp:1,q:`พ.ศ. ${y} ซื้อบ้านหรือคอนโดเพิ่มไว้ลงทุนหรือปล่อยเช่า`,o};
+}
+function landChoice(){
+ const y=S.y,o=shuffle(LANDLOC).slice(0,4).flatMap(([loc,f])=>[100,400].map(w=>{const pr=Math.round(landP(y)*f*w);return{t:`ที่ดิน ${w} ตร.ว. ย่าน${loc}`,d:`ราคาราว ${fmt(pr)} (ตร.ว. ละ ${fmt(pr/w)})`,ok:S.money>=pr,f:()=>{S.money-=pr;S.assets.push({kind:'land',loc,f,wah:w,v:pr,since:y});fx({h:3});log(`ซื้อที่ดิน ${w} ตารางวา ย่าน${loc} ราคา ${fmt(pr)}`,'big')}}})).slice(0,6);
+ o.push({t:'ยังไม่ซื้อ',d:'',f:()=>{}});return{imp:1,q:`พ.ศ. ${y} ที่ดินที่ประกาศขาย (จ่ายเงินสด ราคาโดยประมาณ)`,o};
+}
+function recips(){return[...(S.partner&&S.partner.alive!==false?[S.partner]:[]),...S.children.concat(S.grand,S.great).filter(c=>c.alive)].slice(0,8)}
+function giveAsset(a,isMain){
+ const R2=recips();if(!R2.length)return{imp:1,q:'ยังไม่มีคู่สมรสหรือลูกหลานให้โอน',o:[{t:'ปิด',d:'',f:()=>{}}]};
+ return{imp:1,q:`จะโอน${isMain==='home'?HOUSE[S.home.k].n+'ที่อยู่':isMain==='car'?S.car.n:aName(a)}ให้ใคร`,o:R2.map(c=>({t:`${c.name} (${c.rel==='คู่ชีวิต'?'คู่ชีวิต':c.rel})`,d:closeLab(c.close)[0],f:()=>{
+  let v,nm;if(isMain==='home'){v=S.home.v-S.home.bal;nm=HOUSE[S.home.k].n+'ที่อยู่อาศัย';S.home.owner=c.name}else if(isMain==='car'){v=S.car.v;nm=S.car.n;S.car=null}else{v=aEq(a);nm=aName(a);S.assets=S.assets.filter(x=>x!==a)}
+  c.money+=v;(c.gifts=c.gifts||[]).push(nm);c.close=cl(c.close+(v>V(1000000)?15:8));fx({h:5});log(`โอน${nm}ให้${c.rel==='คู่ชีวิต'?'คู่ชีวิต':c.rel}${c.name} มูลค่าราว ${fmt(v)}`,'good')}})).concat([{t:'เปลี่ยนใจ',d:'',f:()=>{}}])};
+}
+function assetMenu(a){
+ const o=[];
+ if(a.kind==='home')o.push(a.rent?{t:'เลิกปล่อยเช่า',d:'เก็บไว้เฉยๆ',f:()=>{a.rent=false;log(`เลิกปล่อยเช่า${aName(a)}`,'')}}:{t:'ปล่อยเช่า',d:`รายได้ราวเดือนละ ${fmt(a.v*.045/12)} มีโอกาสห้องว่างหรือเจอผู้เช่าปัญหา`,f:()=>{a.rent=true;log(`เริ่มปล่อยเช่า${aName(a)}`,'good')}});
+ o.push({t:'ขาย',d:`ราคาตลาด ${fmt(a.v)} · ได้เงินสุทธิราว ${fmt(aEq(a))}`,f:()=>{S.money+=aEq(a);S.assets=S.assets.filter(x=>x!==a);log(`ขาย${aName(a)}ได้ ${fmt(a.v)} ได้เงินสุทธิ ${fmt(aEq(a))}`,a.v>=(a.cost||0)?'good':'bad')}});
+ o.push({t:'โอนให้คู่สมรส ลูก หรือหลาน',d:'เลือกคนรับ',f:()=>giveAsset(a)});
+ o.push({t:'ปิด',d:'',f:()=>{}});
+ return{imp:1,q:`${aName(a)} · ซื้อเมื่อ พ.ศ. ${a.since} · ราคาตลาดตอนนี้ ${fmt(a.v)}${a.bal?` · ติดหนี้ ${fmt(a.bal)}`:''}${a.rent?' · กำลังปล่อยเช่า':''}`,o};
+}
+function assetsChoice(){
+ const o=[{t:'ซื้อรถเพิ่มอีกคัน',d:'มีรถได้หลายคัน',f:()=>carChoice(false,true)},{t:'ซื้อบ้านหรือคอนโดเพิ่ม',d:'ลงทุนหรือปล่อยเช่า',f:()=>invHomeChoice()},{t:'ซื้อที่ดิน',d:'ราคามักขึ้นตามเวลา',f:()=>landChoice()}];
+ if(S.home&&!S.home.owner)o.push({t:`${HOUSE[S.home.k].n}ที่อยู่ตอนนี้`,d:`ราคาตลาด ${fmt(S.home.v)} · โอนให้คนในครอบครัวได้`,f:()=>giveAsset(null,'home')});
+ if(S.car)o.push({t:`${S.car.n} (คันที่ใช้ประจำ)`,d:`มูลค่า ${fmt(S.car.v)} · โอนให้คนในครอบครัวได้`,f:()=>giveAsset(null,'car')});
+ S.assets.forEach(a=>o.push({t:aName(a),d:`${a.kind==='land'?'ที่ดิน':a.kind==='car'?'รถ':'อสังหาฯ'} · ${fmt(a.v)}${a.rent?' · ปล่อยเช่าอยู่':''}`,f:()=>assetMenu(a)}));
+ o.push({t:'ปิด',d:'',f:()=>{}});
+ return{imp:1,q:`ทรัพย์สินทั้งหมด (มูลค่าสุทธิรวมราว ${fmt(S.assets.reduce((s,a)=>s+aEq(a),0)+(S.home&&!S.home.owner?S.home.v-S.home.bal:0)+(S.car?S.car.v:0))})`,o:o.slice(0,14)};
+}
+function assetYear(y){
+ let cost=0,inc=0;
+ S.assets.forEach(a=>{
+  if(a.kind==='car'){a.v=Math.round(a.v*.88);cost+=V(a.ev?15000:30000)+(a.ins?Math.max(V(8000),Math.round(a.v*.03)):V(4000))+(a.left>0?a.pay:0);if(a.left>0)a.left--}
+  else if(a.kind==='home'){a.v=Math.round(hp(a.k,y)*.95);if(a.left>0){cost+=a.pay;a.bal=Math.max(0,Math.round(a.bal*(1+rate(y))-a.pay));if(--a.left===0)a.bal=0}cost+=Math.round(a.v*.003);
+   if(a.rent){if(Math.random()<.15)log(`${aName(a)}ห้องว่างหลายเดือน ไม่มีคนเช่า`,'bad');else{const r=Math.round(a.v*.045);inc+=r;if(Math.random()<.06){cost+=V(30000);log(`ผู้เช่า${aName(a)}หนีค่าเช่าและทิ้งห้องพัง ต้องซ่อมใหม่`,'bad')}}}}
+  else if(a.kind==='land'){a.v=Math.round(landP(y)*a.f*a.wah*(1+(Math.random()-.5)*.06));cost+=Math.round(a.v*.003)}});
+ return{cost,inc};
+}
 function giveKin(){
- const L=S.children.concat(S.grand,S.great).filter(c=>c.alive);
- const o=L.slice(0,7).map(c=>({t:`ให้${c.name} (${c.rel})`,d:`อายุ ${S.y-c.by} ปี · ${closeLab(c.close)[0]} · เงินเก็บ ${fmt(Math.max(0,c.money))}`,f:()=>giveWhat(c)}));
+ const L=recips();
+ const o=L.slice(0,7).map(c=>({t:`ให้${c.name} (${c.rel==='คู่ชีวิต'?'คู่ชีวิต':c.rel})`,d:`อายุ ${S.y-c.by} ปี · ${closeLab(c.close)[0]} · เงินเก็บ ${fmt(Math.max(0,c.money))}`,f:()=>giveWhat(c)}));
  o.push({t:'ยังไม่ให้ใคร',d:'เก็บไว้ก่อน',f:()=>{}});
  return{imp:1,q:'อยากโอนเงินหรือทรัพย์สินให้ใคร',o};
 }
@@ -868,6 +922,7 @@ function giveWhat(c){
  if(S.gold>0)o.push({t:`ให้ทองคำ ${S.gold} บาท`,d:`มูลค่าราว ${fmt(goldP(S.y)*S.gold)}`,f:()=>{const v=goldP(S.y)*S.gold;c.money+=v;S.gold=0;bump(v,'มอบทองคำ',8)}});
  if(S.car)o.push({t:`ยก${S.car.n}ให้`,d:`มูลค่าราว ${fmt(S.car.v)}${S.car.left?' (ผ่อนต่อเอง)':''}`,f:()=>{const v=S.car.v;c.money+=v;S.car=null;bump(v,'ยกรถ',7)}});
  if(S.home&&!S.home.owner)o.push({t:`โอน${HOUSE[S.home.k].n}ให้`,d:`ราคาตลาด ${fmt(S.home.v)} ยังอยู่อาศัยต่อได้${S.home.bal?` (ติดหนี้บ้าน ${fmt(S.home.bal)})`:''}`,f:()=>{S.home.owner=c.name;bump(S.home.v-S.home.bal,`โอนโฉนด${HOUSE[S.home.k].n}`,15)}});
+ S.assets.forEach(a=>o.push({t:`โอน${aName(a)}ให้`,d:`มูลค่าสุทธิราว ${fmt(aEq(a))}`,f:()=>{const v=aEq(a);c.money+=v;(c.gifts=c.gifts||[]).push(aName(a));S.assets=S.assets.filter(x=>x!==a);bump(v,'โอน'+aName(a),v>V(1000000)?15:8)}}));
  if(!o.length)o.push({t:'ตอนนี้ไม่มีอะไรจะให้',d:'',f:()=>{}});
  o.push({t:'เปลี่ยนใจ',d:'ยังไม่ให้',f:()=>{}});
  return{imp:1,q:`จะให้อะไร${c.name}`,o};
@@ -1104,7 +1159,7 @@ function die(cause){
  const young=S.age<60;
  log(young?`จากไปก่อนวัยอันควรในวัย ${S.age} ปี เมื่อ พ.ศ. ${S.y} สาเหตุ: ${S.cause} คนที่รักต่างเสียใจกับการจากไปอย่างกะทันหัน`:`จากไปในวัย ${S.age} ปี เมื่อ พ.ศ. ${S.y} สาเหตุ: ${S.cause} ที่${/อุบัติเหตุ|จมน้ำ/.test(S.cause)?'โรงพยาบาล':'บ้านในเขต'+S.d[0]} รายล้อมด้วยคนที่รัก`,'big');
  const avg=Math.round(S.hs/Math.max(1,S.ys));
- S.avg=avg;S.worth=S.money+(S.home&&!S.home.owner?S.home.v-S.home.bal:0)+(S.car?S.car.v:0)+(S.gold||0)*goldP(S.y);
+ S.avg=avg;S.worth=S.money+(S.home&&!S.home.owner?S.home.v-S.home.bal:0)+(S.car?S.car.v:0)+S.assets.reduce((s,a)=>s+aEq(a),0)+(S.gold||0)*goldP(S.y);
  lifeSummary();
  try{const p=JSON.parse(localStorage.getItem('bkk-lives')||'[]');p.unshift({n:S.name,d:S.d[0],by:S.by,dy:S.y,t:S.title});localStorage.setItem('bkk-lives',JSON.stringify(p.slice(0,8)))}catch(e){}
  stopAuto();render();
@@ -1117,7 +1172,7 @@ function prow(p){const alive=p.alive,pa=(alive?S.y:p.dy||S.y)-p.by,cl2=closeLab(
  const deep=p.rel==='คู่ชีวิต'||p.rel==='ลูก'||p.rel==='หลาน'||p.rel==='เหลน';
  const rl=p.rel==='ญาติ'?p.sub:p.rel==='คู่ชีวิต'?({dating:'แฟน',break:'แฟน (ห่างกันอยู่)',engaged:'คู่หมั้น',married:S.pg&&!S.married?'คู่ชีวิต':'คู่สมรส'}[p.st]||'คู่ชีวิต'):p.rel==='อดีตคนรัก'?(p.div?'อดีตคู่สมรส':'อดีตแฟน'):p.rel==='ลูก'&&p.withEx?'ลูก (อยู่กับอีกฝ่าย)':p.rel;
  const sub=!alive?`จากไปเมื่อ พ.ศ. ${p.dy} อายุ ${pa} ปี`:p.rel==='อดีตคนรัก'?`อายุ ${pa} ปี · แยกทางกันแล้ว`:`อายุ ${pa} ปี · ${status(p,pa)}${p.parent?` · ลูกของ${p.parent}`:''}`;
- const det=alive&&p.rel!=='อดีตคนรัก'?`<div class="pd">${p.allow?`<b>ส่งเงินให้ทุกเดือน ${fmt(p.allow)}</b><br>`:''}${deep?`นิสัย${p.trait}${pa>=18?` · เงินเก็บ <span class="money">${fmt(p.money)}</span>`:''}<br>`:''}<span class="rel ${cl2[1]}">${cl2[0]}</span></div>`:'';
+ const det=alive&&p.rel!=='อดีตคนรัก'?`<div class="pd">${p.gifts&&p.gifts.length?`ได้รับโอน: ${p.gifts.slice(-3).join(', ')}<br>`:''}${p.allow?`<b>ส่งเงินให้ทุกเดือน ${fmt(p.allow)}</b><br>`:''}${deep?`นิสัย${p.trait}${pa>=18?` · เงินเก็บ <span class="money">${fmt(p.money)}</span>`:''}<br>`:''}<span class="rel ${cl2[1]}">${cl2[0]}</span></div>`:'';
  return `<div class="pp"><div class="av${alive?'':' dead'}">${avatar(p.look,Math.max(0,pa),prOf(p),status(p,pa))}</div><div><div class="pn">${p.name} <span class="tag">${rl}</span>${p.star?' <span class="tag c">คนดัง</span>':''}</div><div class="pd">${sub}${p.star?`<br>ชื่อในวงการ "${p.stage}"`:''}${p.from&&!p.star?` · เพื่อนสมัย${p.from}`:''}</div>${det}</div></div>`}
 function renderFamily(){
  const g=(t,a)=>a.length?`<div class="fh">${t}</div>${a.map(prow).join('')}`:'';
@@ -1150,6 +1205,7 @@ function render(){
    <div class="row"><span>อาชีพ</span><span>${S.jail>0?'อยู่ในเรือนจำ':S.job?`${S.job[1]} <span class="money">(${fmt(S.sal)}/ด.)</span>`:S.pension?'เกษียณ รับบำนาญ':S.age>=60?'เกษียณ':S.age>=18&&S.age<S.end?'นักศึกษา':S.age>=6&&S.age<18?'นักเรียน':S.age<6?'เด็กเล็ก':'กำลังหางาน'}</span></div>
    <div class="row"><span>ธุรกิจ</span><span>${S.biz?`${S.biz[0]} (ปีที่ ${S.bizy})`:'ยังไม่มี'}</span></div>
    <div class="row"><span>เงินเก็บ</span><span class="money">${fmt(S.money)}</span></div>
+   <div class="row"><span>ทรัพย์สินอื่น</span><span>${S.assets.length?`${["car","home","land"].map(k=>{const n=S.assets.filter(a=>a.kind===k).length;return n?(k==="car"?"รถ ":k==="home"?"บ้าน/คอนโด ":"ที่ดิน ")+n:""}).filter(Boolean).join(" · ")} (${fmt(S.assets.reduce((s,a)=>s+aEq(a),0))})`:"ไม่มี"}</span></div>
    <div class="row"><span>รถและประกัน</span><span>${[S.car?`${S.car.n}${S.car.ins?" (ประกันชั้น 1)":" (ประกันชั้น 3)"}${S.car.left?` ผ่อนอีก ${S.car.left} ปี`:''}`:"",S.ins.health?"ประกันสุขภาพ":""].filter(Boolean).join(" · ")||"ยังไม่มี"}</span></div>
    <div class="row"><span>บ้าน</span><span>${S.home?`${HOUSE[S.home.k].n}${S.home.owner?' (โอนให้'+S.home.owner+'แล้ว)':'ของตัวเอง'} ราคาตลาด ${fmt(S.home.v)}${S.home.left?` (ผ่อนอีก ${S.home.left} ปี)`:''}`:S.rent?`เช่า${RENT[S.rent.k].n} เดือนละ ${fmt(rp(S.rent.k,S.y))}`:S.parents.some(p=>p.alive)?'อยู่บ้านพ่อแม่':'อาศัยญาติอยู่'}</span></div>
    <div class="row"><span>ครอบครัว</span><span>${S.age<18?'อยู่กับพ่อแม่':fam}${S.married&&S.pg?' (จดทะเบียนตามกฎหมายสมรสเท่าเทียม)':''}</span></div>
